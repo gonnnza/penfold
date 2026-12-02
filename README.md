@@ -9,12 +9,14 @@
 ![Versión](https://img.shields.io/badge/versi%C3%B3n-0.1.0-orange)
 ![Local-first](https://img.shields.io/badge/local--first-127.0.0.1%3A8765-green)
 ![Arquitectura](https://img.shields.io/badge/arquitectura-MVC-blueviolet)
+![Escritorio](https://img.shields.io/badge/escritorio-Tauri-24c8db?logo=tauri)
 
 **Orquestador local-first de agentes de IA que desarrollan software.**
 
 Define flujos repetibles como grafos YAML versionables, edítalos a mano y
 ejecútalos localmente con progreso en tiempo real, revisión humana y
-reanudación desde checkpoints. Desde la terminal, con `penfold tui`.
+reanudación desde checkpoints. Desde una app nativa (`apps/desktop/`), desde la
+terminal con `penfold tui` o desde la CLI.
 
 [Instalación](#instalación) · [Inicio rápido](#inicio-rápido) ·
 [Ejemplo](#ejemplo-mínimo) · [Documentación](#documentación)
@@ -49,8 +51,10 @@ reanudable. Es, en resumen, **Git para la lógica de tus agentes**.
 - 🧠 **Neutralidad de proveedor** — `MockRuntime` determinista o
   `CommandRuntime` con el comando y los argumentos que tú declaras. Nada de
   adivinar flags de CLIs de IA.
-- 🖥️ **Dashboard de terminal** — `penfold tui`: workflows, agentes, historial,
-  ejecución en vivo y aprobaciones sin servidor ni token.
+- 🖥️ **App de escritorio nativa** — editor visual de grafos, ejecución en vivo
+  y aprobaciones en una ventana Tauri (Windows/Linux/macOS).
+- ⌨️ **Dashboard de terminal** — `penfold tui`: la misma experiencia sin app,
+  workflows, agentes, historial y aprobaciones sin servidor ni token.
 - 📡 **Ejecución observable** — API REST + SSE con replay por `after=<seq>`.
 - ⏸️ **Reanudable** — los runs interrumpidos pasan a `paused` y continúan sin
   repetir nodos ya exitosos.
@@ -66,16 +70,17 @@ reanudable. Es, en resumen, **Git para la lógica de tus agentes**.
 - ❌ Un servicio en la nube: sin cuentas ni sincronización remota.
 - ❌ Un sandbox: los permisos son declaración de intenciones, no aislamiento del
   SO (ver [SECURITY.md](SECURITY.md)).
-- ❌ Un editor visual: el YAML se edita directamente en `.orchestrator/`.
+- ❌ Un formato privado de editor: el editor visual guarda el mismo YAML en
+  `.orchestrator/`, que puedes seguir editando a mano.
 
 ## Cómo encaja
 
 ```
-  `penfold tui`      `penfold ...`      `penfold start`
-  (dashboard)        (comandos)         (API REST + SSE)
-        │                  │                   │
-        └────────┬─────────┴─────────┬─────────┘
-                 ▼                   ▼
+   app Tauri         `penfold tui`      `penfold ...`     `penfold start`
+   (nativa + SSE)     (dashboard)        (comandos)       (API REST + SSE)
+        │                  │                  │                 │
+        └──────────────────┴────────┬─────────┴─────────────────┘
+                                   ▼
             services/            views/ (FastAPI)
      motor · validación · SSE · token
                  │
@@ -91,8 +96,10 @@ reanudable. Es, en resumen, **Git para la lógica de tus agentes**.
 
 La lógica vive en `services/`, los contratos de datos en `models/` y el
 transporte HTTP en `views/` ([ADR-0006](docs/architecture/adr/0006-mvc-layering.md)).
-La CLI y la TUI son adaptadores de entrada que llaman a los mismos services.
-No hay interfaz web: el servidor solo expone la API.
+La CLI y la TUI son adaptadores de entrada que llaman a los mismos services;
+la app de escritorio consume la API local. No hay interfaz web servida por
+Penfold: el servidor solo expone la API y la app empaqueta su WebView en un
+binario nativo ([ADR-0008](docs/architecture/adr/0008-tauri-desktop-app.md)).
 
 ## Instalación
 
@@ -115,6 +122,22 @@ uv tool install .
 
 penfold --version
 ```
+
+### App de escritorio (Tauri)
+
+Necesitas además Node/pnpm y Rust/cargo **solo para compilarla**; el usuario
+final instala un binario nativo y no necesita Node ni Python:
+
+```bash
+pnpm --dir apps/desktop install
+pnpm --dir apps/desktop tauri dev      # desarrollo (abre la ventana)
+pnpm --dir apps/desktop tauri build    # binario instalable
+```
+
+Al abrirla, elige la carpeta de un proyecto con `.orchestrator/`. La app arranca
+`penfold start` como proceso hijo, lee el token local (0600) y ofrece editor
+visual de grafos, ejecución con eventos en vivo y aprobaciones. Guía corta:
+[apps/desktop/README.md](apps/desktop/README.md).
 
 ## Inicio rápido desde cualquier carpeta
 
@@ -206,6 +229,7 @@ Guía completa: [Getting started](docs/user-guide/GETTING_STARTED.md).
 
 | Comando | Qué hace |
 |---|---|
+| app `Penfold` | Ventana nativa (Tauri): edita grafos, ejecuta y aprueba sin terminal. |
 | `penfold .` | Inicializa `.orchestrator/` en la carpeta actual si falta y abre la TUI. |
 | `penfold init` | Inicializa `.orchestrator/` en el proyecto actual. |
 | `penfold doctor` | Diagnostica instalación, configuración y estado local. |
@@ -346,11 +370,12 @@ Solo se versionan `config.yaml`, `agents/` y `workflows/`. Detalles:
 **Fases 0–6 implementadas y verificadas** (fundación, config, validación,
 motor, runtimes, servidor/SSE y TUI). **Fase 7 en curso**: ejemplos y tests ya
 funcionan; quedan CI, retención y revisión de seguridad final
-([ROADMAP.md](ROADMAP.md)).
+([ROADMAP.md](ROADMAP.md)). La app de escritorio está en `apps/desktop/`
+([ADR-0008](docs/architecture/adr/0008-tauri-desktop-app.md)).
 
 Todavía **no** incluye: LangGraph, Docker o contenedores, nube/multiusuario,
-integraciones concretas con CLIs de IA, editor visual, worktrees aislados por
-run ni runtimes remotos más allá de `mock` y `command`.
+integraciones concretas con CLIs de IA, worktrees aislados por run ni runtimes
+remotos más allá de `mock` y `command`.
 
 ## Desarrollo
 

@@ -12,6 +12,7 @@ en MVP 0.1. Un workflow es un grafo declarativo en YAML que vive en el repo; el
 motor lo ejecuta en la máquina del usuario y expone progreso por SSE.
 
 - ✅ Grafo YAML versionado en `.orchestrator/`, editable directamente a mano.
+- ✅ App de escritorio nativa (Tauri) con editor visual que persiste ese mismo YAML.
 - ✅ Ejecución observable (eventos `RunEvent` con `seq`), reanudable
   (checkpoints) con revisión humana (`approval`).
 - ❌ **No** es un chatbot ni un wrapper de un CLI de IA: no se adivinan flags
@@ -58,15 +59,17 @@ penfold --project /ruta/al/proyecto tui
 | `src/penfold/services/` | **SERVICE**: toda la lógica de negocio (`engine`, `manager`, `validator`, `repository`, `stores`, `templates`, `approval`, `context`, `events`, `git`, `runtimes/`). |
 | `src/penfold/views/` | **VIEW**: endpoints FastAPI, SSE y middleware de token (`app.py`, `auth.py`). 23 rutas. |
 | `src/penfold/tui/` | **TUI**: dashboard Rich de terminal (`penfold tui`). Llama a services en proceso, sin HTTP ni token. |
+| `apps/desktop/` | **APP**: shell Tauri v2 (Rust) + frontend TypeScript/Vite. Arranca el CLI como hijo, lee el token local y consume la API REST/SSE. ADR-0008. |
 | `src/penfold/cli/` | Typer + Rich: `init`, `doctor`, `start`, `tui`, `run`, `runs`, `inspect`, `logs`, `cancel`, `resume`, grupos `workflow`/`agent`/`git`. Adaptador de entrada. |
 | `src/penfold/config/paths.py` | Infraestructura: localiza `.orchestrator/`. |
 | `src/penfold/utils.py` | Utilidades puras compartidas (`utcnow`), neutras entre capas. |
 | `tests/` | pytest + httpx + pytest-asyncio. |
 | `examples/` | `simple`, `feature-development`, `approval-demo`, agentes de ejemplo. |
 
-**No hay frontend web.** No existe `web/`, ni bundle estático, ni dependencias
-Node/pnpm. La interfaz es la TUI (`penfold tui`) y la CLI; el servidor solo
-expone la API REST y SSE.
+**No hay frontend servido por Penfold.** No existe `web/` ni bundle estático
+en el servidor. La interfaz es la app de escritorio (`apps/desktop/`, Tauri),
+la TUI (`penfold tui`) y la CLI; el servidor solo expone la API REST y SSE.
+Node/pnpm y Rust hacen falta solo para construir la app, no para el backend.
 
 ## 4. Reglas de oro (invariantes)
 
@@ -98,8 +101,9 @@ expone la API REST y SSE.
     paquetes distribuibles sin ADR (ADR-0001).
 11. **Patrón MVC estricto (ADR-0006).** `models/` = solo declaración de clases;
     `services/` = toda la lógica de negocio; `views/` = endpoints HTTP. Nunca
-    pongas lógica en un modelo ni abras endpoints desde un service. La CLI y la
-    TUI son otros adaptadores que llaman a `services/`, igual que `views/`.
+    pongas lógica en un modelo ni abras endpoints desde un service. La CLI, la
+    TUI y la app de escritorio son otros adaptadores: los dos primeros llaman a
+    `services/` en proceso y la app consume la API, igual que `views/`.
 
 ## 5. Convenciones de estilo
 
@@ -134,8 +138,9 @@ expone la API REST y SSE.
 - `penfold init` no crea agentes: los workflows de ejemplo usan nodos `command`
   y funcionan sin `.orchestrator/agents/*.yaml`. No reintroduzcas plantillas de
   agentes sin una decisión explícita; los tests usan sus propias fixtures.
-- No hay interfaz web: el servidor solo expone API + SSE. Para usar el proyecto
-  de forma interactiva, `penfold tui` (o los comandos de la CLI).
+- El servidor solo expone API + SSE; la app de escritorio es un WebView
+  empaquetado, no un sitio web. Para usar el proyecto de forma interactiva: app
+  Tauri, `penfold tui` o los comandos de la CLI.
 - `penfold start` imprime URL + token; el token se conserva en
   `.orchestrator/state/server.token` (`0600`). Sin token, los endpoints
   devuelven error.
@@ -170,3 +175,4 @@ expone la API REST y SSE.
 | 2026-11-23 | `ApprovalDecision` y `ValidationIssue` movidos de `services/` a `models/`; siguen en services las tablas ORM y `EngineContext`. 47 tests pasan. | — |
 | 2026-11-23 | La TUI limpia la pantalla en cada vista y deja un panel final al salir. 47 tests pasan. | — |
 | 2026-11-23 | Interfaz full-screen estilo lazygit (`tui/lazy.py`, atajos j/k/Enter/n/d/r/q); `--classic` mantiene la anterior. 50 tests pasan. | — |
+| 2026-11-23 | App de escritorio Tauri en `apps/desktop/` (editor visual de grafos, ejecución SSE, aprobaciones) y ADR-0008. CORS ampliado a orígenes Tauri. 51 tests pasan; `pnpm tauri build --no-bundle` OK. | — |

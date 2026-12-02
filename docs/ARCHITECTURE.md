@@ -4,10 +4,18 @@
 
 Penfold separa estrictamente **la definición del flujo** de **su ejecución**.
 El grafo se edita como YAML en el repositorio; el motor interpreta el YAML, no
-la posición de los nodos. No hay interfaz web: la interacción es por TUI/CLI.
+la posición de los nodos. No hay servidor web ni despliegue remoto: la
+interacción es por app de escritorio (Tauri), TUI o CLI
+([ADR-0008](architecture/adr/0008-tauri-desktop-app.md)).
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
+│ CAPA 0 — App de escritorio (Tauri v2 + TypeScript)                   │
+│   Editor visual de grafos · ejecución en vivo · aprobaciones         │
+│   Arranca el CLI como proceso hijo y consume la API REST/SSE local.  │
+└───────────────────────────────┬──────────────────────────────────────┘
+                                │ invoke / REST + SSE
+┌───────────────────────────────▼──────────────────────────────────────┐
 │ CAPA 1 — CLI (Typer + Rich)                                          │
 │   penfold init | doctor | tui | start                                │
 │   Inicializa, diagnostica, abre la TUI o arranca la API.             │
@@ -75,6 +83,20 @@ ni models ni services dependan el uno del otro en dirección inversa.
 Dependencias permitidas: `views/`, `tui/` y `cli/` → `services/` → `models/` →
 `utils.py`. La dirección contraria está prohibida.
 
+## App de escritorio
+
+`apps/desktop/` contiene el tercer adaptador de entrada, una ventana nativa
+Tauri v2 con frontend TypeScript/Vite ([ADR-0008](architecture/adr/0008-tauri-desktop-app.md)).
+El proceso Rust arranca `penfold --project <ruta> start --no-browser` como hijo,
+lee el token local y expone los comandos IPC `start_server`, `stop_server`,
+`server_status` y `read_token`. El frontend solo habla con la API REST/SSE ya
+existente; no hay lógica de negocio ni formatos de datos nuevos. El editor de
+grafos modifica `position` (solo visual) y persiste la definición con
+`PUT /api/workflows/{id}`, por lo que el YAML sigue siendo la fuente de la verdad.
+
+Para desarrollar: `pnpm --dir apps/desktop install && pnpm --dir apps/desktop tauri dev`.
+Para compilar: `pnpm --dir apps/desktop tauri build`.
+
 ## Separación definición / ejecución
 
 | Definición (YAML) | Ejecución (motor) |
@@ -113,6 +135,7 @@ El YAML es la única fuente de la verdad: se edita a mano y el motor lo interpre
 | YAML versionado como fuente de la verdad | Legible, revisable en Git, sin base de datos propietaria para la definición | [ADR-0003](architecture/adr/0003-yaml-workflow-format.md) |
 | SQLite local | Cero operaciones, reanudación y auditoría en la misma máquina | [ADR-0004](architecture/adr/0004-sqlite-local-persistence.md) |
 | Token local + localhost | Seguridad mínima suficiente para un servicio de usuario único | [ADR-0005](architecture/adr/0005-local-token-auth.md) |
+| App nativa con Tauri | WebView empaquetada, sin servidor web nuevo; reusa la API local | [ADR-0008](architecture/adr/0008-tauri-desktop-app.md) |
 | Dominio separado del transporte HTTP | Las mismas entidades se usan en CLI, motor y API | [API_CONTRACT.md](development/API_CONTRACT.md) |
 | Sin shell en comandos | Evita inyección; `shlex.split` y lista de argumentos | [SECURITY.md](../SECURITY.md) |
 

@@ -3,7 +3,8 @@
 Estado real al 2026-11-23: **prototipo 0.1 ejecutable de extremo a extremo**.
 Fases 0–6 implementadas y verificadas; la fase 7 está parcialmente cubierta
 (ejemplos, demo y tests ya funcionan; quedan CI, retención, revisión de
-seguridad y release). Los hitos sin marcar **no** deben considerarse terminados.
+seguridad y release). La fase 8 (app de escritorio Tauri) tiene su MVP
+implementado. Los hitos sin marcar **no** deben considerarse terminados.
 
 ## Fase 0 — Fundación del monorepo (HECHA)
 
@@ -73,7 +74,7 @@ seguridad y release). Los hitos sin marcar **no** deben considerarse terminados.
 - [x] Ejecución de workflows con entradas, estados de nodos y eventos en vivo.
 - [x] Aprobación humana desde la terminal (`approve`/`reject`/`modify`/`cancel`).
 - [x] Cancelación y reanudación desde checkpoints.
-- [x] El antiguo editor visual React fue eliminado; la definición se edita en YAML.
+- [x] El editor React servido desde FastAPI fue eliminado; la definición se edita en YAML o desde el editor visual de la app Tauri.
 
 ## Fase 7 — Demo, endurecimiento y release 0.1 (EN CURSO)
 
@@ -86,6 +87,19 @@ seguridad y release). Los hitos sin marcar **no** deben considerarse terminados.
 - [ ] Revisión de seguridad final según [SECURITY.md](SECURITY.md) y release
       0.1.
 - [ ] CI con `ruff` y `pytest`.
+
+## Fase 8 — App de escritorio (MVP HECHO; ADR-0008)
+
+- [x] Shell Tauri v2 + frontend TypeScript/Vite en `apps/desktop/`.
+- [x] Backend como proceso hijo: arranque, lectura del token local y apagado al
+      cerrar la ventana.
+- [x] Lista de workflows y editor visual de grafos (nodos, aristas, handles
+      `pass`/`fail`, configuración JSON) que guarda el YAML vía API.
+- [x] Ejecución con entradas, eventos SSE, aprobaciones y cancelación/reanudación.
+- [x] Historial de runs y pantalla de ajustes del proyecto/backend.
+- [x] Orígenes Tauri añadidos al CORS sin tocar el contrato HTTP.
+- [ ] Empaquetado y firma automatizados para Windows/macOS/Linux en CI.
+- [ ] Tests automatizados del frontend (unitarios y e2e con WebView).
 
 ## Fuera del roadmap de 0.1
 

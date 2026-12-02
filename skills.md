@@ -40,6 +40,7 @@ Formato de cada entrada:
 | [`usar-desde-cualquier-carpeta`](#usar-desde-cualquier-carpeta) | validado | 2026-11-23 |
 | [`editar-workflow-terminal`](#editar-workflow-terminal) | validado | 2026-11-23 |
 | [`interfaz-lazygit`](#interfaz-lazygit) | validado | 2026-11-23 |
+| [`usar-app-escritorio`](#usar-app-escritorio) | validado | 2026-11-23 |
 
 ---
 
@@ -417,6 +418,41 @@ asume Linux/macOS. `Live(screen=True)` restaura la pantalla anterior al salir.
 
 ---
 
+### usar-app-escritorio
+
+**Estado:** validado
+**Cuándo usarla:** para usar Penfold con ventana nativa en vez de CLI/TUI, o al
+modificar el editor visual de grafos.
+**Entrada:** proyecto con `.orchestrator/`, ejecutable `penfold` accesible (o
+ruta absoluta configurada en Ajustes), Node/pnpm y Rust/cargo para desarrollo.
+**Pasos:**
+1. `pnpm --dir apps/desktop install`
+2. `pnpm --dir apps/desktop tauri dev` (o `pnpm --dir apps/desktop tauri build`
+   para generar el binario).
+3. Elegir la carpeta del proyecto. La app arranca
+   `penfold --project <ruta> start --no-browser --port 8765` como proceso hijo y
+   lee `.orchestrator/state/server.token` (0600).
+4. En Workflows → «Editar grafo»: arrastrar nodos, conectar el punto derecho de
+   uno al izquierdo de otro, editar el JSON de `config` en el inspector,
+   «Organizar» y «Guardar» (PUT + validación).
+5. En Workflows → «Ejecutar»: rellenar entradas, seguir los eventos por SSE y
+   aprobar / modificar / rechazar desde la tarjeta de aprobación.
+
+**Verificación:** `pnpm --dir apps/desktop build`, `cargo check` en
+`apps/desktop/src-tauri`, `uv run pytest`, `uv run ruff check .`. El binario se
+comprueba con `pnpm --dir apps/desktop tauri build --no-bundle`.
+
+**Trampas:** los orígenes del WebView son `tauri://localhost` y
+`http(s)://tauri.localhost`, ya permitidos en `views/app.py`; el token nunca se
+guarda en localStorage; `position` es solo visual y el motor la ignora; al
+cerrar la ventana se mata el proceso hijo; pnpm 12 requiere `allowBuilds` para
+esbuild en `pnpm-workspace.yaml`.
+
+**Última práctica:** 2026-11-23 — implementación inicial, build de release y
+flujo API verificado.
+
+---
+
 ## Registro de cambios
 
 | Fecha | Cambio | Nota |
@@ -434,6 +470,7 @@ asume Linux/macOS. `Live(screen=True)` restaura la pantalla anterior al salir.
 | 2026-11-23 | La TUI limpia cada vista (`_clear`) y deja un panel final al salir. | — |
 | 2026-11-23 | Modelos Pydantic encontrados en services (`ApprovalDecision`, `ValidationIssue`) movidos a `models/`. | — |
 | 2026-11-23 | Añadida `interfaz-lazygit` para la TUI full-screen con atajos. | — |
+| 2026-11-23 | Añadida `usar-app-escritorio` (Tauri, editor visual, SSE y aprobaciones). | ADR-0008 |
 
 > Si quieres convertir alguna de estas skills en una skill real de OpenCode,
 > muévela a `.opencode/skills/<nombre>/SKILL.md` con frontmatter `name` y

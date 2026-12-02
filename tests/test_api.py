@@ -43,6 +43,18 @@ def test_health_is_public_but_api_requires_token(components) -> None:
         assert wrong.get("/api/workflows").status_code == 401
 
 
+def test_tauri_origins_are_allowed(components) -> None:
+    """La app de escritorio (ADR-0008) consume la API desde su WebView."""
+    project, config, *_ = components
+    with TestClient(create_app(project, config, token=TOKEN)) as webview:
+        for origin in ("tauri://localhost", "http://tauri.localhost"):
+            response = webview.get(
+                "/api/health",
+                headers={"Origin": origin, "X-Penfold-Token": TOKEN},
+            )
+            assert response.headers["access-control-allow-origin"] == origin
+
+
 def test_workflow_crud_and_validation(client: TestClient) -> None:
     workflows = client.get("/api/workflows").json()
     assert {item["id"] for item in workflows} >= {"simple", "feature-development", "approval-demo"}
